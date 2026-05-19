@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mis Puntos de Reciclaje</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f7f6;
+            color: #333;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+        .container {
+            background-color: #ffffff;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            text-align: center;
+            max-width: 400px;
+            width: 100%;
+        }
+        h2 { color: #2e7d32; margin-bottom: 20px; }
+        input {
+            width: 80%;
+            padding: 12px;
+            margin: 10px 0;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-size: 16px;
+            text-align: center;
+        }
+        button {
+            width: 86%;
+            padding: 12px;
+            background-color: #2e7d32;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        button:hover { background-color: #1b5e20; }
+        #resultado {
+            margin-top: 25px;
+            font-size: 18px;
+            line-height: 1.6;
+        }
+        .puntos-num {
+            font-size: 32px;
+            font-weight: bold;
+            color: #2e7d32;
+            display: block;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Consulta tus Puntos</h2>
+    <p>Ingresa el UID de tu tarjeta para verificar tu historial de reciclaje:</p>
+    <input type="text" id="uidInput" placeholder="Ej. 48392051">
+    <button onclick="consultarPuntos()">Buscar Registro</button>
+    <div id="resultado"></div>
+</div>
+
+<script type="module">
+    // Importar SDKs modulares de Firebase desde la CDN oficial
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+    import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+    // REEMPLAZA ESTE BLOQUE CON TU CONFIGURACIÓN WEB DE FIREBASE
+const firebaseConfig = {
+  apiKey: "AIzaSyDB-Z1CJhWBClepeuw67rj5gPIjeMltawE",
+  authDomain: "separadordatabase.firebaseapp.com",
+  projectId: "separadordatabase",
+  storageBucket: "separadordatabase.firebasestorage.app",
+  messagingSenderId: "94194560299",
+  appId: "1:94194560299:web:0ee44e356a059fcb81696e",
+  measurementId: "G-Z4DNTFWTVL"
+};
+    // Inicializar Firebase y Firestore
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    // Hacer la función accesible globalmente para el botón HTML
+    window.consultarPuntos = async function() {
+        const uid = document.getElementById('uidInput').value.trim();
+        const resDiv = document.getElementById('resultado');
+        
+        if (!uid) {
+            resDiv.innerHTML = "<span style='color: red;'>Por favor, ingresa un UID válido.</span>";
+            return;
+        }
+
+        resDiv.innerHTML = "<em>Buscando en la nube...</em>";
+
+        try {
+            const docRef = doc(db, "usuarios", uid);
+            const docSnap = await getDoc(docRef);
+
+            if (docSnap.exists()) {
+                const datos = docSnap.data();
+                
+                // Formatear la fecha del Timestamp de Firebase
+                let fechaStr = "Sin registros previos";
+                if (datos.ultima_actualizacion) {
+                    const fecha = datos.ultima_actualizacion.toDate();
+                    fechaStr = fecha.toLocaleString('es-MX');
+                }
+
+                resDiv.innerHTML = `
+                    <div>Último desecho: <strong>${datos.ultimo_objeto_detectado || 'No especificado'}</strong></div>
+                    <div>Categoría: <strong>${datos.categoria || 'No especificada'}</strong></div>
+                    <small style="color: #666;">Actualizado: ${fechaStr}</small>
+                    <hr style="border: 0; border-top: 1px solid #eee; margin: 15px 0;">
+                    Puntos Acumulados:
+                    <span class="puntos-num">${datos.puntos}</span>
+                `;
+            } else {
+                resDiv.innerHTML = "<span style='color: #666;'>UID no encontrado.<br>¡Realiza tu primer reciclaje para activar la tarjeta!</span>";
+            }
+        } catch (error) {
+            console.error("Error de Firestore:", error);
+            resDiv.innerHTML = "<span style='color: red;'>Error al conectar con la base de datos.<br>Verifica la configuración o las reglas de Firestore.</span>";
+        }
+    }
+</script>
+
+</body>
+</html>
